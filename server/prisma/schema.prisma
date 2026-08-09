@@ -11,31 +11,58 @@ enum Role {
   ADMIN
 }
 
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum CategoryStatus {
+  ACTIVE
+  INACTIVE
+}
+
 enum ProductStatus {
   ACTIVE
   INACTIVE
 }
 
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  SPAM
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
+  id        String     @id @default(uuid())
+  email     String     @unique
   name      String
   password  String
-  role      Role     @default(USER)
-  isDeleted Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  role      Role       @default(USER)
+  status    UserStatus @default(ACTIVE)
+  isDeleted Boolean    @default(false)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
   reviews   Review[]
+  orders    Order[]
 
   @@map("users")
 }
 
 model Category {
-  id        String    @id @default(uuid())
-  name      String    @unique
-  isDeleted Boolean   @default(false)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  id        String         @id @default(uuid())
+  name      String         @unique
+  status    CategoryStatus @default(ACTIVE)
+  isDeleted Boolean        @default(false)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
   products  Product[]
 
   @@map("categories")
@@ -54,21 +81,44 @@ model Product {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
   reviews     Review[]
+  orders      Order[]
 
   @@map("products")
+  @@index([categoryId])
 }
 
 model Review {
-  id        String   @id @default(uuid())
+  id        String       @id @default(uuid())
   rating    Int
   comment   String
-  userId    String   @map("user_id")
-  user      User     @relation(fields: [userId], references: [id])
-  productId String   @map("product_id")
-  product   Product  @relation(fields: [productId], references: [id])
-  isDeleted Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  status    ReviewStatus @default(APPROVED)
+  userId    String       @map("user_id")
+  user      User         @relation(fields: [userId], references: [id])
+  productId String       @map("product_id")
+  product   Product      @relation(fields: [productId], references: [id])
+  isDeleted Boolean      @default(false)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
 
   @@map("reviews")
+  @@index([userId])
+  @@index([productId])
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String      @map("user_id")
+  user        User        @relation(fields: [userId], references: [id])
+  productId   String      @map("product_id")
+  product     Product     @relation(fields: [productId], references: [id])
+  quantity    Int
+  totalPrice  Float       @map("total_price")
+  status      OrderStatus @default(PENDING)
+  isDeleted   Boolean     @default(false)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  @@map("orders")
+  @@index([userId])
+  @@index([productId])
 }

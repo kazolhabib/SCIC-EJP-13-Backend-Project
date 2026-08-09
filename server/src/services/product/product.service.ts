@@ -1,18 +1,25 @@
 import prisma from '../../lib/prisma';
-import { ProductStatus } from '@prisma/client';
+import { ProductStatus, CategoryStatus } from '@prisma/client';
 
 export class ProductService {
+  /**
+   * Creates a new product. Validates category existence and active status.
+   */
   static async createProduct(data: any) {
     if (!data.title || !data.price || !data.categoryId) {
       throw new Error('Title, price, and categoryId are required fields');
     }
 
-    // Validate category exists
+    // Validate category exists and is active/not deleted
     const category = await prisma.category.findFirst({
-      where: { id: data.categoryId, isDeleted: false },
+      where: { 
+        id: data.categoryId, 
+        isDeleted: false,
+        status: CategoryStatus.ACTIVE
+      },
     });
     if (!category) {
-      throw new Error('Category not found or has been deleted');
+      throw new Error('Category not found, is inactive, or has been deleted');
     }
 
     return prisma.product.create({
@@ -29,19 +36,33 @@ export class ProductService {
           select: {
             id: true,
             name: true,
+            status: true,
           },
         },
       },
     });
   }
 
+  /**
+   * Retrieves all products. Filters out products with deleted or inactive categories.
+   */
   static async getAllProducts(filters?: any) {
-    const whereCondition: any = { isDeleted: false };
+    const whereCondition: any = { 
+      isDeleted: false,
+      category: {
+        isDeleted: false,
+        status: CategoryStatus.ACTIVE
+      }
+    };
+
     if (filters?.categoryId) {
       whereCondition.categoryId = filters.categoryId;
     }
     if (filters?.status) {
       whereCondition.status = filters.status;
+    } else {
+      // By default, list only ACTIVE products for general view
+      whereCondition.status = ProductStatus.ACTIVE;
     }
 
     return prisma.product.findMany({
@@ -58,9 +79,19 @@ export class ProductService {
     });
   }
 
+  /**
+   * Retrieves a single product by ID.
+   */
   static async getProductById(id: string) {
     const product = await prisma.product.findFirst({
-      where: { id, isDeleted: false },
+      where: { 
+        id, 
+        isDeleted: false,
+        category: {
+          isDeleted: false,
+          status: CategoryStatus.ACTIVE
+        }
+      },
       include: {
         category: {
           select: {
@@ -82,11 +113,14 @@ export class ProductService {
       },
     });
     if (!product) {
-      throw new Error('Product not found');
+      throw new Error('Product not found or belongs to an inactive category');
     }
     return product;
   }
 
+  /**
+   * Updates an existing product.
+   */
   static async updateProduct(id: string, data: any) {
     const product = await prisma.product.findFirst({
       where: { id, isDeleted: false },
@@ -97,10 +131,14 @@ export class ProductService {
 
     if (data.categoryId) {
       const category = await prisma.category.findFirst({
-        where: { id: data.categoryId, isDeleted: false },
+        where: { 
+          id: data.categoryId, 
+          isDeleted: false,
+          status: CategoryStatus.ACTIVE
+        },
       });
       if (!category) {
-        throw new Error('Category not found or has been deleted');
+        throw new Error('Category not found, is inactive, or has been deleted');
       }
     }
 
@@ -126,6 +164,9 @@ export class ProductService {
     });
   }
 
+  /**
+   * Soft-deletes a product by ID.
+   */
   static async deleteProduct(id: string) {
     const product = await prisma.product.findFirst({
       where: { id, isDeleted: false },
