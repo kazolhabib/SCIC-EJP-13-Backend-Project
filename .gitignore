@@ -1,0 +1,18 @@
+# Dependency directories
+**/node_modules/
+**/dist/
+
+# Env files
+**/.env
+**/.env.*
+
+# OS files
+.DS_Store
+
+# Editor / IDE settings
+.vscode/
+.idea/
+.claude/
+.windsurf/
+.agents/
+*.log
