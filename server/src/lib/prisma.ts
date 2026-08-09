@@ -4,9 +4,12 @@ import { Pool } from 'pg';
 
 const connectionString = process.env.DATABASE_URL;
 
-// Create a connection pool using the pg driver
+// Create a connection pool using the pg driver with SSL enabled for cloud hosting
 const pool = new Pool({
   connectionString,
+  ssl: {
+    rejectUnauthorized: false, // Required for Render and Supabase PostgreSQL hosting
+  },
 });
 
 // Create the PrismaPg adapter instance
